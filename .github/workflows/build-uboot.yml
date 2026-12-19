@@ -14,18 +14,35 @@ jobs:
         run: |
           mkdir -p build/userpatches/extensions
           cat << 'EOF' > build/userpatches/extensions/novideo.sh
-          function pre_config_uboot_target__disable_video() {
-              display_alert "Removing VIDEO options from rk3318-box_defconfig" "${BOARD}" "info"
-              sed -i '/CONFIG_VIDEO/d; /CONFIG_DISPLAY/d; /CONFIG_DRM_ROCKCHIP/d; /CONFIG_DM_VIDEO/d' configs/rk3318-box_defconfig
-              echo "# CONFIG_VIDEO is not set" >> configs/rk3318-box_defconfig
-          }
+          function post_config_uboot_target__disable_video() {
+              display_alert "Disabling HDMI/Video in U-Boot .config" "${BOARD}" "info"
 
-          function post_config_uboot_target__verify_no_video() {
-              display_alert "Verifying CONFIG_VIDEO in final .config" "${BOARD}" "info"
-              grep -E "CONFIG_VIDEO|CONFIG_DISPLAY" .config || true
-              if grep -q "^CONFIG_VIDEO=y" .config; then
-                  exit_with_error "CONFIG_VIDEO is STILL enabled in .config!"
+              # 必须在 .config 上修改（配置完成后），而不是 defconfig
+              # 显式禁用所有视频/HDMI 相关选项
+              sed -i 's/^CONFIG_VIDEO=y/# CONFIG_VIDEO is not set/' .config
+              sed -i 's/^CONFIG_VIDEO_ANSI=y/# CONFIG_VIDEO_ANSI is not set/' .config
+              sed -i 's/^CONFIG_DISPLAY=y/# CONFIG_DISPLAY is not set/' .config
+              sed -i 's/^CONFIG_VIDEO_ROCKCHIP=y/# CONFIG_VIDEO_ROCKCHIP is not set/' .config
+              sed -i 's/^CONFIG_DISPLAY_ROCKCHIP_HDMI=y/# CONFIG_DISPLAY_ROCKCHIP_HDMI is not set/' .config
+              sed -i 's/^CONFIG_VIDEO_SIMPLE=y/# CONFIG_VIDEO_SIMPLE is not set/' .config
+
+              # 清理可能残留的 =y 选项
+              sed -i '/^CONFIG_VIDEO/d; /^CONFIG_DISPLAY/d' .config
+
+              # 追加显式禁用声明
+              cat >> .config << 'EOF2'
+          # CONFIG_VIDEO is not set
+          # CONFIG_DISPLAY is not set
+          # CONFIG_VIDEO_ROCKCHIP is not set
+          # CONFIG_DISPLAY_ROCKCHIP_HDMI is not set
+          EOF2
+
+              # 验证：如果仍有视频选项为 y，则构建失败
+              if grep -qE "^CONFIG_(VIDEO|DISPLAY|VIDEO_ROCKCHIP|DISPLAY_ROCKCHIP_HDMI)=y" .config; then
+                  exit_with_error "Video/HDMI is STILL enabled in .config!"
               fi
+
+              display_alert "Video/HDMI disabled successfully in .config" "${BOARD}" "info"
           }
           EOF
 
