@@ -1,0 +1,32 @@
+name: Build RK3318 U-Boot (No Video)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-uboot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone Armbian Build
+        run: git clone --depth=1 --branch=main https://github.com
+
+      - name: Automatically Set CONFIG_VIDEO=n
+        run: |
+          mkdir -p build/userpatches
+          cat << 'EOF' > build/userpatches/lib.config
+          function post_uboot_patching__disable_video() {
+              display_alert "Disabling CONFIG_VIDEO in U-Boot" "${BOARD}" "info"
+              sed -i 's/^CONFIG_VIDEO=y/CONFIG_VIDEO=n/' configs/rk3318-box_defconfig
+              grep -q "^CONFIG_VIDEO=" configs/rk3318-box_defconfig || echo "CONFIG_VIDEO=n" >> configs/rk3318-box_defconfig
+          }
+          EOF
+
+      - name: Compile U-Boot
+        working-directory: build
+        run: ./compile.sh uboot ARTIFACT_IGNORE_CACHE=yes BOARD=rk3318-box BRANCH=current
+
+      - name: Upload U-Boot Deb Package
+        uses: actions/upload-artifact@v4
+        with:
+          name: rk3318-box-uboot-novideo
+          path: build/output/debs/linux-u-boot-*.deb
