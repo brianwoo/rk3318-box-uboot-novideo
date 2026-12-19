@@ -3,13 +3,13 @@
 A custom Armbian U-Boot build for **RK3318 / RK3328 TV Boxes** with video output disabled (`CONFIG_VIDEO=n`) to fix missing HDMI audio on boot.
 
 ## Why is this needed?
-On certain RK3318/RK3328 TV boxes running Armbian, having the HDMI cable connected during the U-Boot phase causes HDMI audio to fail once the OS loads. Unplugging and reconnecting the cable after boot restores audio, so disabling video initialization in U-Boot allows the Linux kernel to handle HDMI properly from startup—fixing both video and audio.
+On certain RK3318/RK3328 TV boxes running Armbian, having the HDMI cable connected during the U-Boot phase causes HDMI audio to fail once the OS loads. Unplugging the cable before boot and reconnecting the cable after boot restores audio, so disabling video initialization in U-Boot allows the Linux kernel to handle HDMI properly from startup.
 
-* **Related Armbian Forum Discussion:** [Rockchip RK3318 X88 Pro 10 - HDMI Audio Fix](https://armbian.com)
+* **Related Armbian Forum Discussion:** [Rockchip RK3318 X88 Pro 10 - HDMI Audio Fix]([https://armbian.com](https://forum.armbian.com/topic/32493-rockchip-rk3318-x88-pro-10-in-progress/page/2/#findComment-207482)
 
 ## Installation
 
-1. **Download** the latest `.deb` package from the [Releases Page](https://github.com).
+1. **Download** the latest `.deb` package from the [Releases Page](https://github.com/brianwoo/rk3318-box-uboot-novideo/releases/latest).
 2. **Install** the package on your TV box:
    ```bash
    sudo dpkg -i linux-u-boot-rk3318-xxxxx.deb
