@@ -3,6 +3,9 @@ name: Build RK3318 U-Boot (No Video Verified)
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-uboot:
     runs-on: ubuntu-latest
