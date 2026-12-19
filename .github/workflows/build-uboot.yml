@@ -1,4 +1,4 @@
-name: Build RK3318 U-Boot (Custom Device Settings Patch)
+name: Build RK3318 U-Boot (Custom Device Settings)
 
 on:
   workflow_dispatch:
@@ -10,47 +10,24 @@ jobs:
       - name: Clone Armbian Build
         run: git clone --depth=1 --branch=main https://github.com/armbian/build
 
-      - name: Add ROCKCHIP_DEVICE_SETTINGS Patch
+      - name: Create Custom Extension for ROCKCHIP_DEVICE_SETTINGS
         run: |
-          PATCH_DIR=$(grep -oP 'BOOTPATCHDIR="\K[^"]+' build/config/boards/rk3318-box.tvb)
-          mkdir -p "build/userpatches/u-boot/${PATCH_DIR}"
-          cat << 'EOF' > "build/userpatches/u-boot/${PATCH_DIR}/999-rk3328-device-settings.patch"
-          From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-          From: John Doe <john.doe@somewhere.on.planet>
-          Date: Thu, 28 Nov 2024 23:49:35 +0100
-          Subject: Patching u-boot rockchip64 files include/configs/evb_rk3328.h
-
-          ---
-           include/configs/evb_rk3328.h | 5 +++++
-           1 file changed, 5 insertions(+)
-
-          diff --git a/include/configs/evb_rk3328.h b/include/configs/evb_rk3328.h
-          index cac613d021..80ada14362 100644
-          --- a/include/configs/evb_rk3328.h
-          +++ b/include/configs/evb_rk3328.h
-          @@ -4,10 +4,15 @@
-            */
-           
-           #ifndef __EVB_RK3328_H
-           #define __EVB_RK3328_H
-           
-          +#define ROCKCHIP_DEVICE_SETTINGS \
-          +               "stdin=serial,usbkbd\0" \
-          +               "stdout=serial\0" \
-          +               "stderr=serial\0"
-          +
-           #include <configs/rk3328_common.h>
-           
-           #define SDRAM_BANK_SIZE			(2UL << 30)
-           
-           #endif
-          -- 
-          Created with Armbian build tools https://github.com
+          mkdir -p build/userpatches/extensions
+          cat << 'EOF' > build/userpatches/extensions/novideo.sh
+          function post_uboot_patching__rockchip_device_settings() {
+              display_alert "Adding ROCKCHIP_DEVICE_SETTINGS to evb_rk3328.h" "${BOARD}" "info"
+              sed -i '/#include <configs\/rk3328_common.h>/i \
+          #define ROCKCHIP_DEVICE_SETTINGS \\\
+          \t"stdin=serial,usbkbd\\0" \\\
+          \t"stdout=serial\\0" \\\
+          \t"stderr=serial\\0"\n' include/configs/evb_rk3328.h
+              grep -A 5 "ROCKCHIP_DEVICE_SETTINGS" include/configs/evb_rk3328.h
+          }
           EOF
 
       - name: Compile U-Boot
         working-directory: build
-        run: ./compile.sh uboot ARTIFACT_IGNORE_CACHE=yes BOARD=rk3318-box BRANCH=current
+        run: ./compile.sh uboot ARTIFACT_IGNORE_CACHE=yes BOARD=rk3318-box BRANCH=current ENABLE_EXTENSIONS=novideo
 
       - name: Upload U-Boot Deb Package
         uses: actions/upload-artifact@v4
