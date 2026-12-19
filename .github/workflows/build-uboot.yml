@@ -1,4 +1,4 @@
-name: Build RK3318 U-Boot (No Video)
+name: Build RK3318 U-Boot (No Video Verified)
 
 on:
   workflow_dispatch:
@@ -10,21 +10,22 @@ jobs:
       - name: Clone Armbian Build
         run: git clone --depth=1 --branch=main https://github.com/armbian/build
 
-      - name: Disable U-Boot Video & Display Drivers
+      - name: Create Custom Extension to Disable U-Boot Video
         run: |
           mkdir -p build/userpatches/extensions
           cat << 'EOF' > build/userpatches/extensions/novideo.sh
-          function post_uboot_patching__disable_video() {
-              display_alert "Disabling U-Boot Video and Rockchip Display drivers" "${BOARD}" "info"
-              ./scripts/config --file configs/rk3318-box_defconfig \
-                --disable CONFIG_VIDEO \
-                --disable CONFIG_DM_VIDEO \
-                --disable CONFIG_VIDEO_ROCKCHIP \
-                --disable CONFIG_DISPLAY \
-                --disable CONFIG_DISPLAY_ROCKCHIP_HDMI \
-                --disable CONFIG_DRM_ROCKCHIP \
-                --disable CONFIG_SPL_VIDEO
-              grep -E "CONFIG_VIDEO|CONFIG_DISPLAY" configs/rk3318-box_defconfig || true
+          function pre_config_uboot_target__disable_video() {
+              display_alert "Removing VIDEO options from rk3318-box_defconfig" "${BOARD}" "info"
+              sed -i '/CONFIG_VIDEO/d; /CONFIG_DISPLAY/d; /CONFIG_DRM_ROCKCHIP/d; /CONFIG_DM_VIDEO/d' configs/rk3318-box_defconfig
+              echo "# CONFIG_VIDEO is not set" >> configs/rk3318-box_defconfig
+          }
+
+          function post_config_uboot_target__verify_no_video() {
+              display_alert "Verifying CONFIG_VIDEO in final .config" "${BOARD}" "info"
+              grep -E "CONFIG_VIDEO|CONFIG_DISPLAY" .config || true
+              if grep -q "^CONFIG_VIDEO=y" .config; then
+                  exit_with_error "CONFIG_VIDEO is STILL enabled in .config!"
+              fi
           }
           EOF
 
