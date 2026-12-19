@@ -1,4 +1,4 @@
-name: Build RK3318 U-Boot (No Video)
+name: Build RK3318 U-Boot (No HDMI)
 
 on:
   workflow_dispatch:
@@ -10,14 +10,16 @@ jobs:
       - name: Clone Armbian Build
         run: git clone --depth=1 --branch=main https://github.com/armbian/build
 
-      - name: Create Custom Extension to Set CONFIG_VIDEO=n
+      - name: Create Custom Extension to Disable U-Boot HDMI
         run: |
           mkdir -p build/userpatches/extensions
           cat << 'EOF' > build/userpatches/extensions/novideo.sh
           function post_uboot_patching__disable_video() {
-              display_alert "Disabling CONFIG_VIDEO in U-Boot" "${BOARD}" "info"
-              sed -i 's/^CONFIG_VIDEO=y/CONFIG_VIDEO=n/' configs/rk3318-box_defconfig
-              grep -q "^CONFIG_VIDEO=" configs/rk3318-box_defconfig || echo "CONFIG_VIDEO=n" >> configs/rk3318-box_defconfig
+              display_alert "Disabling all U-Boot video/HDMI drivers" "${BOARD}" "info"
+              sed -i '/^CONFIG_VIDEO/d; /^CONFIG_DM_VIDEO/d; /^CONFIG_DISPLAY/d; /^CONFIG_DRM_ROCKCHIP/d; /^CONFIG_SPL_VIDEO/d; /^CONFIG_CONSOLE_MUX/d' configs/rk3318-box_defconfig
+              echo "# CONFIG_VIDEO is not set" >> configs/rk3318-box_defconfig
+              echo "# CONFIG_DISPLAY is not set" >> configs/rk3318-box_defconfig
+              echo "# CONFIG_DRM_ROCKCHIP is not set" >> configs/rk3318-box_defconfig
           }
           EOF
 
@@ -28,5 +30,5 @@ jobs:
       - name: Upload U-Boot Deb Package
         uses: actions/upload-artifact@v4
         with:
-          name: rk3318-box-uboot-novideo
+          name: rk3318-box-uboot-nohdmi
           path: build/output/debs/linux-u-boot-*.deb
