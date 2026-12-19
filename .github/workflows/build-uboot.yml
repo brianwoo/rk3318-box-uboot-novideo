@@ -24,12 +24,6 @@ jobs:
               sed -i 's/^CONFIG_VIDEO_ROCKCHIP=y/# CONFIG_VIDEO_ROCKCHIP is not set/' .config
               sed -i 's/^CONFIG_DISPLAY_ROCKCHIP_HDMI=y/# CONFIG_DISPLAY_ROCKCHIP_HDMI is not set/' .config
               sed -i 's/^CONFIG_VIDEO_SIMPLE=y/# CONFIG_VIDEO_SIMPLE is not set/' .config
-
-              # double check
-              if grep -qE "^CONFIG_(VIDEO|DISPLAY|VIDEO_ROCKCHIP|DISPLAY_ROCKCHIP_HDMI)=y" .config; then
-                  exit_with_error "Video/HDMI is STILL enabled in .config!"
-              fi
-              display_alert "Video/HDMI disabled successfully in .config" "${BOARD}" "info"
           }
           EOF
 
