@@ -1,4 +1,4 @@
-name: Build RK3318 U-Boot (Custom Device Settings)
+name: Build RK3318 U-Boot (Clean CONFIG_VIDEO=n)
 
 on:
   workflow_dispatch:
@@ -10,18 +10,14 @@ jobs:
       - name: Clone Armbian Build
         run: git clone --depth=1 --branch=main https://github.com/armbian/build
 
-      - name: Create Custom Extension for ROCKCHIP_DEVICE_SETTINGS
+      - name: Disable CONFIG_VIDEO Cleanly via Kconfig Script
         run: |
           mkdir -p build/userpatches/extensions
           cat << 'EOF' > build/userpatches/extensions/novideo.sh
-          function post_uboot_patching__rockchip_device_settings() {
-              display_alert "Adding ROCKCHIP_DEVICE_SETTINGS to evb_rk3328.h" "${BOARD}" "info"
-              sed -i '/#include <configs\/rk3328_common.h>/i \
-          #define ROCKCHIP_DEVICE_SETTINGS \\\
-          \t"stdin=serial,usbkbd\\0" \\\
-          \t"stdout=serial\\0" \\\
-          \t"stderr=serial\\0"\n' include/configs/evb_rk3328.h
-              grep -A 5 "ROCKCHIP_DEVICE_SETTINGS" include/configs/evb_rk3328.h
+          function post_uboot_patching__disable_video() {
+              display_alert "Disabling CONFIG_VIDEO via scripts/config" "${BOARD}" "info"
+              ./scripts/config --file configs/rk3318-box_defconfig --disable CONFIG_VIDEO
+              grep "CONFIG_VIDEO" configs/rk3318-box_defconfig || true
           }
           EOF
 
@@ -32,5 +28,5 @@ jobs:
       - name: Upload U-Boot Deb Package
         uses: actions/upload-artifact@v4
         with:
-          name: rk3318-box-uboot-patched
+          name: rk3318-box-uboot-novideo
           path: build/output/debs/linux-u-boot-*.deb
