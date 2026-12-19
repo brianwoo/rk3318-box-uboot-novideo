@@ -17,8 +17,7 @@ jobs:
           function post_config_uboot_target__disable_video() {
               display_alert "Disabling HDMI/Video in U-Boot .config" "${BOARD}" "info"
 
-              # 必须在 .config 上修改（配置完成后），而不是 defconfig
-              # 显式禁用所有视频/HDMI 相关选项
+              # Remove anything with HDMI or VIDEO related in UBoot
               sed -i 's/^CONFIG_VIDEO=y/# CONFIG_VIDEO is not set/' .config
               sed -i 's/^CONFIG_VIDEO_ANSI=y/# CONFIG_VIDEO_ANSI is not set/' .config
               sed -i 's/^CONFIG_DISPLAY=y/# CONFIG_DISPLAY is not set/' .config
@@ -26,22 +25,10 @@ jobs:
               sed -i 's/^CONFIG_DISPLAY_ROCKCHIP_HDMI=y/# CONFIG_DISPLAY_ROCKCHIP_HDMI is not set/' .config
               sed -i 's/^CONFIG_VIDEO_SIMPLE=y/# CONFIG_VIDEO_SIMPLE is not set/' .config
 
-              # 清理可能残留的 =y 选项
-              sed -i '/^CONFIG_VIDEO/d; /^CONFIG_DISPLAY/d' .config
-
-              # 追加显式禁用声明
-              cat >> .config << 'EOF2'
-          # CONFIG_VIDEO is not set
-          # CONFIG_DISPLAY is not set
-          # CONFIG_VIDEO_ROCKCHIP is not set
-          # CONFIG_DISPLAY_ROCKCHIP_HDMI is not set
-          EOF2
-
-              # 验证：如果仍有视频选项为 y，则构建失败
+              # double check
               if grep -qE "^CONFIG_(VIDEO|DISPLAY|VIDEO_ROCKCHIP|DISPLAY_ROCKCHIP_HDMI)=y" .config; then
                   exit_with_error "Video/HDMI is STILL enabled in .config!"
               fi
-
               display_alert "Video/HDMI disabled successfully in .config" "${BOARD}" "info"
           }
           EOF
