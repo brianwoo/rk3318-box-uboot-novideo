@@ -10,10 +10,10 @@ jobs:
       - name: Clone Armbian Build
         run: git clone --depth=1 --branch=main https://github.com/armbian/build
 
-      - name: Automatically Set CONFIG_VIDEO=n
+      - name: Create Custom Extension to Set CONFIG_VIDEO=n
         run: |
-          mkdir -p build/userpatches
-          cat << 'EOF' > build/userpatches/lib.config
+          mkdir -p build/userpatches/extensions
+          cat << 'EOF' > build/userpatches/extensions/novideo.sh
           function post_uboot_patching__disable_video() {
               display_alert "Disabling CONFIG_VIDEO in U-Boot" "${BOARD}" "info"
               sed -i 's/^CONFIG_VIDEO=y/CONFIG_VIDEO=n/' configs/rk3318-box_defconfig
@@ -23,7 +23,7 @@ jobs:
 
       - name: Compile U-Boot
         working-directory: build
-        run: ./compile.sh uboot ARTIFACT_IGNORE_CACHE=yes BOARD=rk3318-box BRANCH=current
+        run: ./compile.sh uboot ARTIFACT_IGNORE_CACHE=yes BOARD=rk3318-box BRANCH=current ENABLE_EXTENSIONS=novideo
 
       - name: Upload U-Boot Deb Package
         uses: actions/upload-artifact@v4
