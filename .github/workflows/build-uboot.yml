@@ -31,8 +31,9 @@ jobs:
         working-directory: build
         run: ./compile.sh uboot ARTIFACT_IGNORE_CACHE=yes BOARD=rk3318-box BRANCH=current ENABLE_EXTENSIONS=novideo
 
-      - name: Upload U-Boot Deb Package
-        uses: actions/upload-artifact@v4
+      - name: Upload U-Boot Deb to GitHub Release
+        uses: softprops/action-gh-release@v2
         with:
-          name: rk3318-box-uboot-novideo
-          path: build/output/debs/linux-u-boot-*.deb
+          tag_name: uboot-novideo-${{ github.run_number }}
+          name: RK3318 U-Boot (No Video) #${{ github.run_number }}
+          files: build/output/debs/linux-u-boot-*.deb
